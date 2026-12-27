@@ -212,6 +212,10 @@ td .money::before{left:10px}
 .startrow small{opacity:.85;font-size:12.5px;line-height:1.35}
 .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border-color:transparent}
 .nw{white-space:nowrap}
+.abtn{display:inline-flex;align-items:center;gap:6px}.abtn.in{border-color:var(--celeste);color:var(--celeste)}
+@media (max-width:760px){.abtn .at{display:none}}
+@media (max-width:360px){.logo b{display:none}}
+@media (max-width:380px){.top .wrap{gap:6px}.logo{gap:6px}.logo b{font-size:20px}.logo .mark{width:28px;height:28px}.hbtns{gap:5px}.hbtns .btn{padding-left:8px;padding-right:8px}}
 @media (max-width:760px){#cuotas table,#cuotas tbody{display:block;width:100%;min-width:0}#cuotas thead{display:none}
 #cuotas tr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px 10px;padding:12px 10px;border-bottom:1px solid var(--line)}
 #cuotas td{padding:0;border:0;min-width:0;display:block}
@@ -493,7 +497,7 @@ tr.leaving td{animation:cellout .26s ease-in forwards}
 <body>
 <header class="top"><div class="wrap">
   <button class="logo" id="goHome" aria-label="Ir al inicio"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8FDB"/><stop offset="1" stop-color="#0B2F5E"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lg)"/><path d="M34 94V36H58a19 19 0 0 1 0 38H34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><rect x="95" y="36" width="12" height="34" rx="6" fill="#F5B301"/><circle cx="101" cy="88" r="7.5" fill="#F5B301"/></svg><b>Persupuesto<i>!</i></b></button>
-  <div class="hbtns"><button class="btn dbtn" id="dataBtn" type="button" aria-label="Pasar mis datos a otro dispositivo" title="Pasar mis datos a otro dispositivo"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
+  <div class="hbtns"><button class="btn abtn" id="acctBtn" type="button" hidden aria-label="Ingresar con Google"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="at">Ingresar</span></button><button class="btn dbtn" id="dataBtn" type="button" aria-label="Pasar mis datos a otro dispositivo" title="Pasar mis datos a otro dispositivo"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
   <button class="btn sun" id="newTop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva meta</button></div>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -1602,6 +1606,10 @@ document.addEventListener('click',e=>{
   if(t.id==='m-save'){saveModal(t.dataset.edit);return}
   if(t.dataset.sw!==undefined){draft.cover={kind:'grad',idx:+t.dataset.sw};drawCovers();return}
   if(t.dataset.tab){S.tab=t.dataset.tab;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));renderPanel();swapAnim($('#panel'),'swap');return}
+  if(t.id==='acctBtn'){acctModal();return}
+  if(t.dataset.login){fbSignIn();return}
+  if(t.dataset.logout){fbSignOut();return}
+  if(t.dataset.cres){if(window.__cres)window.__cres(t.dataset.cres);return}
   if(t.dataset.start){startModal();return}
   if(t.id==='st-ok'){const ev=cur(),v=($('#st-d')||{}).value;if(ev&&/^\d{4}-\d{2}-\d{2}$/.test(v)){ev.start=v;ev.items.forEach(i=>{if(!i.pAt)i.pAt=v});save();closeModal();refresh();toast('Inversión en marcha: la espera baja día a día');if(S.view==='event')renderPanel()}return}
   if(t.id==='st-stop'){const ev=cur();if(ev){const old=ev.start;delete ev.start;save();closeModal();refresh();if(S.view==='event')renderPanel();toast('Inversión detenida',{undo:()=>{ev.start=old;save();refresh();renderPanel()}})}return}
@@ -1678,7 +1686,10 @@ document.addEventListener('focusin',e=>{const el=e.target;if(el.dataset&&el.data
 
 
 /* ============ guardado en la cuenta (sincronización) ============ */
-const CLOUD={st:'init',err:'',ref:null,db:null,uid:'',dirty:false,timer:0,sent:{}};
+const FBCFG={apiKey:"AIzaSyCQD8Mv0-pxnMQR6GJxVh8zmvPJokD4Ic0",authDomain:"persupuesto.firebaseapp.com",projectId:"persupuesto",storageBucket:"persupuesto.firebasestorage.app",messagingSenderId:"824711293001",appId:"1:824711293001:web:e28b45a6452dd711fdb798"};
+const FBV='10.14.1',UKEY='persupuesto.uid';
+const CLOUD={st:'init',err:'',ref:null,cover:null,uid:'',who:'',mode:'',dirty:false,timer:0,sent:{}};
+let FB=null;
 const localT=()=>{try{return+localStorage.getItem(TKEY)||0}catch(e){return 0}};
 function cloudPayload(){
   return JSON.stringify(S.events.map(e=>e.cover&&e.cover.kind==='img'?{...e,cover:{kind:'img',src:''}}:e));
@@ -1689,13 +1700,12 @@ async function cloudRead(ref){
   const v=typeof s.data==='function'?s.data():(s.data!==undefined?s.data:s);
   return v&&typeof v==='object'?v:null;
 }
-const coverRef=id=>CLOUD.db.doc('data/users/'+CLOUD.uid+'/cover-'+id);
 async function cloudSend(){
   if(CLOUD.st!=='on'||!CLOUD.ref)return false;
   try{
     await CLOUD.ref.set({ts:localT()||Date.now(),json:cloudPayload()});
     for(const e of S.events){const src=e.cover&&e.cover.kind==='img'?e.cover.src:'';
-      if(src&&CLOUD.sent[e.id]!==src){await coverRef(e.id).set({src});CLOUD.sent[e.id]=src}}
+      if(src&&CLOUD.sent[e.id]!==src){await CLOUD.cover(e.id).set({src});CLOUD.sent[e.id]=src}}
     CLOUD.dirty=false;CLOUD.err='';cloudStatus();return true}
   catch(e){CLOUD.err=String(e&&e.message||e).slice(0,120);cloudStatus();return false}
 }
@@ -1703,43 +1713,116 @@ function cloudPush(){
   CLOUD.dirty=true;if(CLOUD.st!=='on')return;
   clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(cloudSend,900);
 }
+function acctUI(){
+  const b=$('#acctBtn');if(!b)return;
+  b.hidden=CLOUD.mode!=='firebase'||CLOUD.st==='off';
+  const on=CLOUD.st==='on';
+  b.classList.toggle('in',on);
+  const t=b.querySelector('.at');if(t)t.textContent=on?(CLOUD.who||'Mi cuenta').split(' ')[0]:'Ingresar';
+  b.setAttribute('aria-label',on?'Mi cuenta':'Ingresar con Google');
+}
 function cloudStatus(){
+  acctUI();
   const el=$('#x-cloud');if(!el)return;
   const on=CLOUD.st==='on';
-  el.innerHTML=on?(CLOUD.err?`<b style="color:var(--bad)">Sincronización con problemas.</b> Tus metas siguen guardadas en este dispositivo. <small>(${esc(CLOUD.err)})</small>`:'<b style="color:var(--good)">Sincronización automática activa.</b> Tus metas también se guardan en tu cuenta y se recuperan al abrir la app en cualquier dispositivo con la misma sesión.')
-    :CLOUD.st==='init'?'Conectando con tu cuenta…':'<b>Sincronización automática no disponible aquí.</b> En esta pantalla tus metas se guardan solo en este dispositivo; usá el código para pasarlas.';
+  el.innerHTML=on?(CLOUD.err?`<b style="color:var(--bad)">Sincronización con problemas.</b> Tus metas siguen guardadas en este dispositivo. <small>(${esc(CLOUD.err)})</small>`:`<b style="color:var(--good)">Sincronización automática activa${CLOUD.who?' con '+esc(CLOUD.who):''}.</b> Tus metas se guardan en tu cuenta y las ves en cualquier dispositivo donde ingreses.`)
+    :CLOUD.st==='init'?'Conectando con tu cuenta…'
+    :CLOUD.st==='out'?'<b>Todavía no ingresaste.</b> Ingresá con Google para guardar tus metas en tu cuenta y verlas en cualquier dispositivo. <button class="btn sm" type="button" data-login="1">Ingresar con Google</button>'
+    :'<b>Sincronización automática no disponible aquí.</b> En esta pantalla tus metas se guardan solo en este dispositivo; usá el código para pasarlas.';
   const b=$('#x-sync');if(b)b.hidden=!on;
+}
+function conflictModal(){
+  return new Promise(res=>{
+    openModal(`<div class="xfer"><h2>Encontramos metas en tu cuenta</h2>
+    <p class="muted">Tu cuenta ya tiene metas guardadas y este dispositivo también tiene las suyas. ¿Cuáles querés conservar? Lo que no elijas se reemplaza.</p>
+    <div class="row"><button class="btn sun" type="button" data-cres="remote">Las de mi cuenta</button><button class="btn" type="button" data-cres="local">Las de este dispositivo</button></div></div>`);
+    window.__cres=v=>{window.__cres=null;closeModal();res(v)};
+  });
+}
+function resetLocal(){try{localStorage.removeItem(KEY);localStorage.removeItem(TKEY)}catch(e){}load()}
+async function cloudConnect(uid,ref,coverFn,who,askConflict){
+  CLOUD.uid=uid;CLOUD.ref=ref;CLOUD.cover=coverFn;CLOUD.who=who||'';CLOUD.err='';CLOUD.sent={};
+  let rem=await cloudRead(ref);if(rem&&!rem.json)rem=null;
+  CLOUD.st='on';
+  let lt=localT(),owner='';
+  try{owner=localStorage.getItem(UKEY)||''}catch(e){}
+  let adopt=false,rerender=false;
+  if(askConflict&&owner&&owner!==uid){resetLocal();lt=0;rerender=true;CLOUD.dirty=false;adopt=!!rem}
+  if(!adopt&&rem){
+    if(askConflict&&!owner&&lt>0){const c=await conflictModal();adopt=c==='remote'}
+    else adopt=(+rem.ts||0)>lt&&!CLOUD.dirty;
+  }
+  if(adopt&&rem){
+    const list=JSON.parse(rem.json);
+    if(Array.isArray(list)&&list.length){
+      const loc=new Map(S.events.map(e=>[e.id,e]));
+      for(const e of list){
+        if(e.cover&&e.cover.kind==='img'&&!e.cover.src){
+          let src='';
+          try{const v=await cloudRead(coverFn(e.id));if(v&&v.src)src=v.src}catch(x){}
+          if(!src){const l=loc.get(e.id);if(l&&l.cover&&l.cover.kind==='img')src=l.cover.src}
+          e.cover=src?{kind:'img',src}:{kind:'grad',idx:0};
+          if(src)CLOUD.sent[e.id]=src;
+        }
+      }
+      S.events=list.map(normEv);
+      try{localStorage.setItem(KEY,JSON.stringify(S.events));localStorage.setItem(TKEY,String(+rem.ts))}catch(e){}
+      rerender=true;
+      toast('Tus metas se recuperaron de tu cuenta');
+    }
+  }else if(lt>0||CLOUD.dirty||(askConflict&&!rem)){await cloudSend()}
+  if(askConflict){try{localStorage.setItem(UKEY,uid)}catch(e){}}
+  if(rerender){if(S.view==='event'&&cur())renderEvent();else go('home')}
+  cloudStatus();
+}
+async function fbInit(){
+  CLOUD.mode='firebase';CLOUD.st='init';acctUI();
+  const b='https://www.gstatic.com/firebasejs/'+FBV+'/';
+  const [app,auth,fs]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]);
+  const a=app.initializeApp(FBCFG),au=auth.getAuth(a),db=fs.getFirestore(a);
+  FB={auth,au,fs,db};
+  const mk=(...p)=>{const d=fs.doc(db,...p);return{get:()=>fs.getDoc(d),set:v=>fs.setDoc(d,v)}};
+  auth.onAuthStateChanged(au,async u=>{
+    if(u){
+      try{await cloudConnect(u.uid,mk('users',u.uid),id=>mk('users',u.uid,'covers',id),u.displayName||u.email||'',true)}
+      catch(e){CLOUD.st=CLOUD.ref?'on':'out';CLOUD.err=String(e&&e.message||e).slice(0,120);cloudStatus()}
+    }else{CLOUD.st='out';CLOUD.ref=null;CLOUD.who='';cloudStatus()}
+  });
+}
+async function fbSignIn(){
+  if(!FB){toast('Todavía se está conectando. Probá de nuevo en un momento.');return}
+  try{await FB.auth.signInWithPopup(FB.au,new FB.auth.GoogleAuthProvider())}
+  catch(e){const c=e&&e.code||'';
+    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+    if(c==='auth/popup-blocked'){try{await FB.auth.signInWithRedirect(FB.au,new FB.auth.GoogleAuthProvider());return}catch(x){}}
+    toast('No se pudo ingresar: '+(c||String(e&&e.message||e)).slice(0,80))}
+}
+async function fbSignOut(){
+  try{await cloudSend()}catch(e){}
+  try{await FB.auth.signOut(FB.au)}catch(e){}
+  CLOUD.st='out';CLOUD.ref=null;CLOUD.who='';
+  try{localStorage.removeItem(UKEY)}catch(e){}
+  resetLocal();closeModal();go('home');cloudStatus();
+  toast('Cerraste sesión. Tus metas quedan guardadas en tu cuenta.');
+}
+function acctModal(){
+  if(CLOUD.st==='on')openModal(`<div class="xfer"><h2>Mi cuenta</h2><p class="muted">Sesión iniciada${CLOUD.who?' como <b>'+esc(CLOUD.who)+'</b>':''}. Tus metas se guardan solas en tu cuenta y las ves en cualquier dispositivo donde ingreses con Google.</p>
+    <p class="muted" style="font-size:12.5px">Al cerrar sesión este dispositivo vuelve a las metas de ejemplo; tus datos siguen en tu cuenta.</p>
+    <div class="row"><button class="btn" type="button" data-logout="1">Cerrar sesión</button></div><div class="mfoot"><button class="btn" data-close type="button">Cerrar</button></div></div>`);
+  else openModal(`<div class="xfer"><h2>Ingresar</h2><p class="muted">Ingresá con tu cuenta de Google para guardar tus metas y verlas desde cualquier dispositivo. Solo vos accedés a tus datos.</p>
+    <div class="row"><button class="btn sun" type="button" data-login="1">Continuar con Google</button></div><div class="mfoot"><button class="btn" data-close type="button">Cerrar</button></div></div>`);
 }
 async function cloudInit(){
   try{
-    if(!window.claude||typeof claude.use!=='function'){CLOUD.st='off';return}
-    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-    if(!db||!user||typeof user.id!=='function'){CLOUD.st='off';cloudStatus();return}
-    const id=await user.id();
-    CLOUD.db=db;CLOUD.uid=id;CLOUD.ref=db.doc('data/users/'+id+'/persupuesto');
-    let rem=await cloudRead(CLOUD.ref);if(rem&&!rem.json)rem=null;
-    CLOUD.st='on';
-    const lt=localT();
-    if(rem&&(+rem.ts||0)>lt&&!CLOUD.dirty){
-      const list=JSON.parse(rem.json);
-      if(Array.isArray(list)&&list.length){
-        const loc=new Map(S.events.map(e=>[e.id,e]));
-        for(const e of list){
-          if(e.cover&&e.cover.kind==='img'&&!e.cover.src){
-            let src='';
-            try{const v=await cloudRead(coverRef(e.id));if(v&&v.src)src=v.src}catch(x){}
-            if(!src){const l=loc.get(e.id);if(l&&l.cover&&l.cover.kind==='img')src=l.cover.src}
-            e.cover=src?{kind:'img',src}:{kind:'grad',idx:0};
-            if(src)CLOUD.sent[e.id]=src;
-          }
-        }
-        S.events=list.map(normEv);
-        try{localStorage.setItem(KEY,JSON.stringify(S.events));localStorage.setItem(TKEY,String(+rem.ts))}catch(e){}
-        if(S.view==='event'&&cur())renderEvent();else go('home');
-        toast('Tus metas se recuperaron de tu cuenta');
-      }
-    }else if(lt>0||CLOUD.dirty){await cloudSend()}
-    cloudStatus();
+    if(window.claude&&typeof claude.use==='function'){
+      CLOUD.mode='claude';
+      const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+      if(!db||!user||typeof user.id!=='function'){CLOUD.st='off';cloudStatus();return}
+      const id=await user.id();
+      await cloudConnect(id,db.doc('data/users/'+id+'/persupuesto'),cid=>db.doc('data/users/'+id+'/cover-'+cid),'',false);
+      return;
+    }
+    await fbInit();
   }catch(e){CLOUD.st=CLOUD.ref?'on':'off';CLOUD.err=String(e&&e.message||e).slice(0,120);cloudStatus()}
 }
 
