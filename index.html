@@ -494,6 +494,22 @@ tr.leaving td{animation:cellout .26s ease-in forwards}
 @media (max-width:760px){.cgrid{grid-template-columns:minmax(0,1fr)}.cstat b{font-size:21px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ============ inicio de sesión, nombre y presentación ============ */
+
+.spl{gap:6px}
+.spstage{position:relative;width:200px;height:170px}
+.sppig{position:absolute;left:20px;bottom:0;width:160px;animation:spHop 1.4s ease-in-out infinite;transform-origin:50% 100%}
+.sptail{transform-origin:20px 60px;animation:spWag .35s ease-in-out infinite alternate}
+.speye{transform-box:fill-box;transform-origin:center;animation:spBlink 3s infinite}
+.spc{position:absolute;left:calc(50% + var(--x) - 15px);top:-10px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE08A,#F5B301 60%,#C98A00);color:#8A5A00;font:800 15px/30px var(--disp);text-align:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);opacity:0;animation:spDrop 2.8s var(--d) cubic-bezier(.5,0,.9,.6) infinite}
+@keyframes spDrop{0%{opacity:0;transform:translateY(-6px) rotate(0) scale(1)}8%{opacity:1}42%{opacity:1;transform:translateY(62px) rotate(360deg) scale(1)}52%,100%{opacity:0;transform:translateY(74px) rotate(420deg) scale(.4)}}
+@keyframes spHop{0%,100%{transform:scale(1,1)}20%{transform:scale(1.04,.94)}45%{transform:scale(.97,1.05) translateY(-5px)}}
+@keyframes spWag{to{transform:rotate(22deg)}}
+@keyframes spBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.spmsg{margin:10px 0 0;font:700 16px var(--disp);color:#fff;min-height:24px;transition:opacity .22s}
+.spbar{width:min(220px,70vw);height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}
+.spbar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#F5B301,#FFE08A);animation:spBar 1.6s ease-in-out infinite}
+@keyframes spBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.sppig,.sptail,.spc,.spbar i{animation:none}.spc{display:none}}
 body.ob-open{overflow:hidden}
 #ob{position:fixed;inset:0;z-index:40;overflow:hidden;background:linear-gradient(160deg,#1B7FCB 0%,#12427A 46%,#0E1B33 100%);color:#fff;display:flex;flex-direction:column;overflow:hidden;animation:obIn .35s ease both}
 #ob.out{opacity:0;transition:opacity .25s}
@@ -2025,7 +2041,22 @@ function obClose(){
   const e=$('#ob');document.body.classList.remove('ob-open');
   if(e){e.classList.add('out');setTimeout(()=>{const x=$('#ob');if(x&&x.classList.contains('out'))x.remove()},260)}
 }
-function obSplash(){if(OB.step)return;OB.step='splash';obEl().innerHTML=`<div class="obp"><div class="obcard"><div class="obsp" role="status" aria-label="Cargando"></div></div></div>`}
+const OB_MSG=['Contando monedas…','Negociando con la inflación…','Buscando el mejor precio…','Ordenando tus metas…','Calculando cuándo llegás…','Inflando el chanchito…'];
+function obSplash(){if(OB.step)return;OB.step='splash';
+  const drops=[[0,-12],[.7,10],[1.4,-4],[2.1,14]].map(([d,x],i)=>`<span class="spc" style="--d:${d}s;--x:${x}px" aria-hidden="true">$</span>`).join('');
+  obEl().innerHTML=`<div class="obp"><div class="obcard spl" role="status" aria-label="Cargando">
+  <div class="spstage">${drops}
+   <svg class="sppig" viewBox="0 0 160 120" aria-hidden="true"><ellipse cx="80" cy="112" rx="50" ry="6" fill="rgba(0,0,0,.25)"/>
+    <g class="spbody"><rect x="40" y="88" width="14" height="22" rx="6" fill="#E8913A"/><rect x="104" y="88" width="14" height="22" rx="6" fill="#E8913A"/>
+    <path d="M128 52c10-4 18 0 20 8-8 0-12 2-14 6z" fill="#F5A84F"/><path d="M20 58c-8-6-14 0-12 8 6 0 10 0 14-2z" fill="#F5A84F" class="sptail"/>
+    <ellipse cx="82" cy="68" rx="52" ry="40" fill="#F5B301"/><ellipse cx="82" cy="60" rx="40" ry="26" fill="#FFD04A" opacity=".55"/>
+    <path d="M58 32l-6-16 18 10z" fill="#E8913A"/><ellipse cx="128" cy="70" rx="16" ry="13" fill="#F5A84F"/><circle cx="124" cy="70" r="2.6" fill="#8A4B12"/><circle cx="133" cy="70" r="2.6" fill="#8A4B12"/>
+    <circle cx="112" cy="56" r="4" fill="#12284A" class="speye"/><rect x="66" y="26" width="30" height="6" rx="3" fill="#8A4B12"/></g></svg>
+  </div>
+  <p class="spmsg" id="spmsg">${OB_MSG[0]}</p>
+  <div class="spbar"><i></i></div></div></div>`;
+  let k=0;const t=setInterval(()=>{if(OB.step!=='splash'){clearInterval(t);return}const m=$('#spmsg');if(!m)return;k=(k+1)%OB_MSG.length;m.style.opacity=0;setTimeout(()=>{m.textContent=OB_MSG[k];m.style.opacity=1},220)},1700);
+  OB.clean=()=>clearInterval(t)}
 function obCoins(){return[[8,18,0],[86,30,.6],[14,64,1.2],[78,72,1.8],[48,10,2.4],[92,52,.9]].map(([l,t,d])=>`<span class="obcoin" style="left:${l}%;top:${t}%;animation-delay:${d}s" aria-hidden="true">$</span>`).join('')}
 function obLogin(){
   if(OB.step==='login')return;
