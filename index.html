@@ -696,7 +696,11 @@ body.ob-open{overflow:hidden}
 html{-webkit-tap-highlight-color:transparent}
 button,a,.tab,.card.goal,[data-open],label.check{touch-action:manipulation}
 @media (pointer:coarse){button,.btn,.tab{min-height:40px}.chk{min-width:22px;min-height:22px}}
-.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.hbtns .btn{white-space:nowrap}
+@media (max-width:430px){.hbtns .hm{display:none}}
+main.wrap{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.top{padding-top:env(safe-area-inset-top)}
 #app.gx{will-change:transform}
 #gxShade{position:fixed;inset:0;z-index:30;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 40%);opacity:0}
 #gxHint{position:fixed;top:50%;z-index:31;width:42px;height:42px;margin-top:-21px;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.3);display:grid;place-items:center;opacity:0;pointer-events:none;font-size:20px;font-weight:800}
@@ -733,7 +737,7 @@ button,a,.tab,.card.goal,[data-open],label.check{touch-action:manipulation}
  #secdock .sbtn .sl{display:none}#secdock .sbtn .ss{display:block}
  #secdock .sbtn svg{width:22px;height:22px}
  #secdock .sbtn[aria-selected="true"]{background:color-mix(in srgb,var(--celeste) 16%,transparent);color:var(--celeste);box-shadow:none}
- body.has-dock .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ body.has-dock main.wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
  body.has-dock .foot{margin-bottom:0}
 }
 @media (min-width:761px) and (max-width:1000px){.sbtn .sl{display:none}.sbtn .ss{display:inline}}
@@ -743,7 +747,7 @@ button,a,.tab,.card.goal,[data-open],label.check{touch-action:manipulation}
 <header class="top"><div class="wrap">
   <button class="logo" id="goHome" aria-label="Ir al inicio"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8FDB"/><stop offset="1" stop-color="#0B2F5E"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lg)"/><path d="M34 94V36H58a19 19 0 0 1 0 38H34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><rect x="95" y="36" width="12" height="34" rx="6" fill="#F5B301"/><circle cx="101" cy="88" r="7.5" fill="#F5B301"/></svg><b>Persupuesto<i>!</i></b></button>
   <div class="hbtns"><button class="btn abtn" id="acctBtn" type="button" hidden aria-label="Ingresar con Google"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="at">Ingresar</span></button><button class="btn dbtn" id="dataBtn" type="button" aria-label="Pasar mis datos a otro dispositivo" title="Pasar mis datos a otro dispositivo"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
-  <button class="btn sun" id="newTop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva meta</button></div>
+  <button class="btn sun" id="newTop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva<span class="hm"> meta</span></button></div>
 </div></header>
 <main class="wrap" id="app"></main>
 <div id="modalRoot"></div>
