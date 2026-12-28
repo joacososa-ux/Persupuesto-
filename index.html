@@ -709,6 +709,34 @@ button,a,.tab,.card.goal,[data-open],label.check{touch-action:manipulation}
 }
 @keyframes sheetUp{from{transform:translateY(60%);opacity:.4}}
 @keyframes sheetDown{to{transform:translateY(100%)}}
+
+/* ===== secciones ===== */
+.secs>[data-sec]{display:none}
+.secs[data-sec="sit"]>[data-sec="sit"],.secs[data-sec="need"]>[data-sec="need"],.secs[data-sec="strat"]>[data-sec="strat"],.secs[data-sec="cuotas"]>[data-sec="cuotas"],.secs[data-sec="camino"]>[data-sec="camino"],.secs[data-sec="mes"]>[data-sec="mes"]{display:block}
+.secin{animation:secIn .38s cubic-bezier(.2,.9,.3,1)}
+@keyframes secIn{from{opacity:0;transform:translateY(12px)}}
+.secnav{position:sticky;top:68px;z-index:15;display:flex;gap:6px;padding:6px;margin:14px 0 16px;border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 8px 24px rgba(10,30,60,.12);overflow-x:auto;scrollbar-width:none}
+.secnav::-webkit-scrollbar{display:none}
+.sbtn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:var(--muted);font:700 14px var(--body);padding:11px 12px;border-radius:12px;white-space:nowrap;transition:background .2s,color .2s,transform .15s;cursor:pointer}
+.sbtn svg{width:20px;height:20px;flex:none}
+.sbtn:hover{background:color-mix(in srgb,var(--celeste-soft) 70%,transparent);color:var(--ink)}
+.sbtn[aria-selected="true"]{background:var(--celeste);color:#fff;box-shadow:0 4px 12px rgba(27,127,203,.35)}
+.sbtn:active{transform:scale(.96)}
+.sbtn .ss{display:none}
+#secdock{display:none}
+@media (max-width:760px){
+ .secnav{display:none}
+ .banner .cover{aspect-ratio:16/5;min-height:0}
+ .banner .info{padding:14px 16px}
+ #secdock:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(10,30,60,.14)}
+ #secdock .sbtn{flex-direction:column;gap:3px;padding:7px 2px;font-size:11px;border-radius:12px}
+ #secdock .sbtn .sl{display:none}#secdock .sbtn .ss{display:block}
+ #secdock .sbtn svg{width:22px;height:22px}
+ #secdock .sbtn[aria-selected="true"]{background:color-mix(in srgb,var(--celeste) 16%,transparent);color:var(--celeste);box-shadow:none}
+ body.has-dock .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ body.has-dock .foot{margin-bottom:0}
+}
+@media (min-width:761px) and (max-width:1000px){.sbtn .sl{display:none}.sbtn .ss{display:inline}}
 </style>
 </head>
 <body>
@@ -1305,6 +1333,7 @@ function coverHTML(ev,cls=''){
 
 /* ============ vista: inicio ============ */
 function renderHome(){
+  secDock(false);
   enterAnim();
   const cards=S.events.map(ev=>{
     const c=compute(ev);const tot=c.total0;
@@ -1341,20 +1370,48 @@ function renderEvent(){
   <section class="card banner">${coverHTML(ev)}<div class="info"><h1>${esc(ev.name)}</h1><p>${esc(ev.detail)||'<span class="muted">Sin detalle. Podés sumar uno desde Editar.</span>'}</p>
     <div class="acts"><button class="btn sm" id="editEv">${icon('edit')}Editar</button><button class="btn sm danger" id="delEv">${icon('trash')}Eliminar</button></div></div></section>
   <section class="card opts" id="opts"></section>
-  <div class="main">
-    <aside class="side">
-      <section class="card hero" id="hero"></section>
-      <section class="card panel" id="sit"></section>
-    </aside>
-    <section class="card sheet" id="sheet"></section>
+  <section class="card hero" id="hero"></section>
+  <nav class="secnav" id="secnav" role="tablist" aria-label="Secciones de la meta">${secBtns()}</nav>
+  <div class="main secs" id="secs" data-sec="${S.sec}">
+    <section class="card panel" id="sit" data-sec="sit"></section>
+    <section class="card sheet" id="sheet" data-sec="need"></section>
+    <section class="card panel wide" id="strat" data-sec="strat"></section>
+    <section class="card panel wide" id="cuotas" data-sec="cuotas"></section>
+  <section class="card panel wide" data-sec="camino" id="camino"><h2>Tu camino a la meta</h2><p class="desc">El ahorro acumulado contra el costo de lo que necesitás, que sube con la inflación.</p><div class="chartbox" id="chart"></div></section>
+  <section class="card panel wide" data-sec="mes" id="mes"><h2>Planilla mes a mes</h2><p class="desc">Cada fila repite tus números y los ajusta por inflación y aumento de sueldo. Si sabés que un mes vas a tener un gasto extra (o un ingreso, con signo menos), cargalo en «Imprevisto» y se recalcula todo.</p><p class="note xsum" id="xsum"></p><div class="tw mt" id="monthly"></div></section>
   </div>
-  <section class="card panel wide" id="strat"></section>
-  <section class="card panel wide" id="cuotas"></section>
-  <section class="card panel wide"><h2>Tu camino a la meta</h2><p class="desc">El ahorro acumulado contra el costo de lo que necesitás, que sube con la inflación.</p><div class="chartbox" id="chart"></div></section>
-  <section class="card panel wide"><h2>Planilla mes a mes</h2><p class="desc">Cada fila repite tus números y los ajusta por inflación y aumento de sueldo. Si sabés que un mes vas a tener un gasto extra (o un ingreso, con signo menos), cargalo en «Imprevisto» y se recalcula todo.</p><p class="note xsum" id="xsum"></p><div class="tw mt" id="monthly"></div></section>
   <p class="foot">Prototipo: los precios con etiqueta «Precio relevado» se tomaron a mano el 2/12/2026 de tiendas y comparadores y pueden haber cambiado. En la versión real se consultarían las tiendas y se actualizarían de forma automática.</p>`;
-  S.optScroll=ev.opt;renderSit();renderSheet();refresh();
+  S.optScroll=ev.opt;renderSit();renderSheet();refresh();secDock(true);
 }
+
+
+/* ============ secciones de la meta ============ */
+const SECS=[['sit','Situación','Tu situación','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'],
+ ['need','Lo que necesitás','Lista','<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'],
+ ['strat','Estrategia','Estrategia','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
+ ['cuotas','Cuotas','Cuotas','<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'],
+ ['camino','Tu camino','Camino','<path d="M3 18l6-6 4 4 8-9"/><path d="M15 7h6v6"/>'],
+ ['mes','Mes a mes','Meses','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>']];
+if(!S.sec)S.sec='need';
+function secBtns(){return SECS.map(([k,l,s,ic])=>`<button class="sbtn" role="tab" type="button" data-sec="${k}" aria-selected="${S.sec===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><span class="sl">${l}</span><span class="ss">${s==='Tu situación'?'Situación':s}</span></button>`).join('')}
+function secDock(show){
+  let d=$('#secdock');
+  if(!d){d=document.createElement('nav');d.id='secdock';d.setAttribute('role','tablist');d.setAttribute('aria-label','Secciones de la meta');document.body.append(d)}
+  d.hidden=!show;document.body.classList.toggle('has-dock',!!show);
+  if(show)d.innerHTML=secBtns()}
+function setSec(k,opt){
+  if(!SECS.some(s=>s[0]===k))return;
+  const same=S.sec===k;S.sec=k;
+  document.querySelectorAll('.sbtn').forEach(b=>b.setAttribute('aria-selected',b.dataset.sec===k));
+  const w=$('#secs');if(!w)return;w.dataset.sec=k;
+  const el=w.querySelector(`:scope>[data-sec="${k}"]`);
+  if(!same){swapAnim(el,'secin',450);
+    if(k==='camino'||k==='strat'||k==='cuotas'||k==='mes'){try{refresh()}catch(e){}}}
+  if(!(opt&&opt.noscroll)){
+    const nav=$('#secnav'),mob=!nav||nav.offsetParent===null;
+    const top=(mob?el.getBoundingClientRect().top+scrollY-74:nav.getBoundingClientRect().top+scrollY-68);
+    if(mob||scrollY>top-2)window.scrollTo({top:Math.max(0,top),behavior:REDUCE?'auto':'smooth'})}
+  document.querySelectorAll('.sbtn[aria-selected="true"]').forEach(b=>b.scrollIntoView&&b.scrollIntoView({inline:'center',block:'nearest'}))}
 
 function renderSit(){
   const ev=cur();
@@ -1715,7 +1772,7 @@ function setExtra(el,fin){
 function go(v,id){
   const was=S.view;
   if(v==='home'&&was==='event'&&history.state&&history.state.ev){history.back();return}
-  S.view=v;S.id=id||null;
+  S.view=v;S.id=id||null;if(v==='event'&&was!=='event')S.sec='need';
   try{const u=v==='home'?'#inicio':'#meta-'+id;if(v==='event'&&was==='home')history.pushState({ev:1},'',u);else history.replaceState(v==='event'?history.state:null,'',u)}catch(e){}
   window.scrollTo(0,0);
   v==='home'?renderHome():renderEvent();
@@ -1824,6 +1881,7 @@ document.addEventListener('click',e=>{
   if(t.id==='confirmDel'){S.events=S.events.filter(x=>x.id!==S.id);save();closeModal();go('home');return}
   if(t.id==='m-save'){saveModal(t.dataset.edit);return}
   if(t.dataset.sw!==undefined){draft.cover={kind:'grad',idx:+t.dataset.sw};drawCovers();return}
+  if(t.classList&&t.classList.contains('sbtn')){setSec(t.dataset.sec);buzz(7);return}
   if(t.dataset.tab){S.tab=t.dataset.tab;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));renderPanel();swapAnim($('#panel'),'swap');return}
   if(t.dataset.ob){obClick(t);return}
   if(t.id==='acctBtn'){acctModal();return}
