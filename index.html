@@ -698,7 +698,7 @@ button,a,.tab,.card.goal,[data-open],label.check{touch-action:manipulation}
 @media (pointer:coarse){button,.btn,.tab{min-height:40px}.chk{min-width:22px;min-height:22px}}
 .wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 .hbtns .btn{white-space:nowrap}
-@media (max-width:430px){.hbtns .hm{display:none}}
+@media (max-width:430px){.hbtns .hmeta{display:none}}
 main.wrap{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .top{padding-top:env(safe-area-inset-top)}
 #app.gx{will-change:transform}
@@ -741,13 +741,52 @@ main.wrap{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
  body.has-dock .foot{margin-bottom:0}
 }
 @media (min-width:761px) and (max-width:1000px){.sbtn .sl{display:none}.sbtn .ss{display:inline}}
+
+/* ===== lista en celular ===== */
+@media (max-width:760px){
+ .tw:not(.mt) tr:not([data-row]){gap:8px;padding:12px 12px}
+ .tw:not(.mt) tr:not([data-row]) td{padding:0}
+ .tw:not(.mt) tr:not([data-row]) td .inp,.tw:not(.mt) tr:not([data-row]) td select.inp{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 11px;height:auto;font-size:15px}
+ .tw:not(.mt) tr:not([data-row]) td:first-child .inp{font-weight:600;font-size:14.5px}
+ .tw:not(.mt) tr:not([data-row]):has(>td:first-child>.chk)>td:first-child{flex:0 0 30px!important;text-align:center}
+ .tw:not(.mt) tr:not([data-row]):has(>td:first-child>.chk)>td:nth-child(2){flex:1 1 calc(100% - 46px)!important}
+ .tw:not(.mt) tr:not([data-row]) td .money .inp{padding-left:26px}
+}
+
+.tab .ts{display:none}.tab i{font-style:normal}
+@media (max-width:760px){
+ .tab{padding:7px 4px 8px;align-items:center;text-align:center;gap:2px}
+ .tab .tl{display:none}.tab .ts{display:inline}
+ .tab span{font-size:12px;font-weight:700}
+ .tab b{font-size:11px;white-space:nowrap;letter-spacing:-.02em}
+ .tabs{padding:8px 6px 0;gap:3px}
+ .tw:not(.mt) tr[data-row]{display:grid;grid-template-columns:34px 78px minmax(0,1fr) auto;gap:8px 8px;padding:14px 12px;align-items:end;border-top:1px solid var(--line)}
+ .tw:not(.mt) tr[data-row]>td{padding:0;min-width:0!important;width:auto!important;flex:none}
+ tr[data-row] td.bk{grid-column:1;grid-row:1;align-self:center;display:grid;place-items:center}
+ tr[data-row] td:nth-child(2){grid-column:2/-1;grid-row:1}
+ tr[data-row] td.prod{grid-column:1/-1;grid-row:2;order:0;font-size:13px}
+ tr[data-row] td:nth-child(4){grid-column:1/3;grid-row:3}
+ tr[data-row] td:nth-child(5){grid-column:3/-1;grid-row:3}
+ tr[data-row] td:nth-child(6){grid-column:1/3;grid-row:4;align-self:center;font:800 17px var(--disp);color:var(--ink)}
+ tr[data-row] td:nth-child(6)::before{content:'Subtotal';display:block;font:600 10.5px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+ tr[data-row] td:nth-child(7){grid-column:3/-1;grid-row:4;justify-self:end;align-self:center}
+ tr[data-row] td:nth-child(4)::before,tr[data-row] td:nth-child(5)::before{display:block;font:600 10.5px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+ tr[data-row] td:nth-child(4)::before{content:'Cantidad'}
+ tr[data-row] td:nth-child(5)::before{content:'Precio unitario'}
+ tr[data-row] td .inp{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 11px;height:auto;font-size:15px}
+ tr[data-row] td:nth-child(2) .inp{font-weight:700;font-size:16px}
+ tr[data-row] td:nth-child(4) .inp{text-align:center}
+ tr[data-row] .ia{gap:6px}
+ tr[data-row] .ib{width:40px;height:40px;border:1px solid var(--line);border-radius:10px}
+ tr[data-row].done{opacity:.72}
+}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <button class="logo" id="goHome" aria-label="Ir al inicio"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8FDB"/><stop offset="1" stop-color="#0B2F5E"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lg)"/><path d="M34 94V36H58a19 19 0 0 1 0 38H34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><rect x="95" y="36" width="12" height="34" rx="6" fill="#F5B301"/><circle cx="101" cy="88" r="7.5" fill="#F5B301"/></svg><b>Persupuesto<i>!</i></b></button>
   <div class="hbtns"><button class="btn abtn" id="acctBtn" type="button" hidden aria-label="Ingresar con Google"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="at">Ingresar</span></button><button class="btn dbtn" id="dataBtn" type="button" aria-label="Pasar mis datos a otro dispositivo" title="Pasar mis datos a otro dispositivo"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
-  <button class="btn sun" id="newTop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva<span class="hm"> meta</span></button></div>
+  <button class="btn sun" id="newTop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva<span class="hmeta"> meta</span></button></div>
 </div></header>
 <main class="wrap" id="app"></main>
 <div id="modalRoot"></div>
@@ -1432,8 +1471,9 @@ function renderSit(){
 }
 
 const TABS=[['items','Elementos'],['ahorros','Ahorro'],['fijos','Gastos fijos'],['opcionales','Gastos opcionales']];
+const TABS_S={items:'Elementos',ahorros:'Ahorro',fijos:'Fijos',opcionales:'Opcionales'};
 function renderSheet(){
-  $('#sheet').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab===k}"><span>${l}</span><b data-tt="${k}">$ 0</b></button>`).join('')}</div><div class="pbody" id="panel"></div>`;
+  $('#sheet').innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab===k}"><span><i class="tl">${l}</i><i class="ts">${TABS_S[k]}</i></span><b data-tt="${k}">$ 0</b></button>`).join('')}</div><div class="pbody" id="panel"></div>`;
   renderPanel();
 }
 function renderPanel(){
